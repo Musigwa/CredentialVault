@@ -1,7 +1,27 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { ethers, BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
+import { BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
+import type { Eip1193Provider } from 'ethers';
 import { CONTRACT_ADDRESS, EXPECTED_CHAIN_ID } from '@/lib/config';
 import { CREDENTIAL_VAULT_ABI } from '@/lib/abi';
+
+interface EthereumProvider extends Eip1193Provider {
+    on: {
+        (event: 'accountsChanged', listener: (accounts: string[]) => void): void;
+        (event: 'chainChanged', listener: (chainId: string) => void): void;
+    };
+    removeListener: {
+        (event: 'accountsChanged', listener: (accounts: string[]) => void): void;
+        (event: 'chainChanged', listener: (chainId: string) => void): void;
+    };
+    _credentialVaultListeners?: {
+        accountsChanged: (accounts: string[]) => void;
+        chainChanged: (chainId: string) => void;
+    };
+}
+
+function getEthereum(): EthereumProvider | undefined {
+    return (window as unknown as { ethereum?: EthereumProvider }).ethereum;
+}
 
 export interface WalletState {
     provider: BrowserProvider | null;
@@ -33,8 +53,8 @@ export function useWallet() {
         setState((prev) => ({ ...prev, ...partial }));
     }, []);
 
-    const setupListeners = useCallback((provider: BrowserProvider) => {
-        const ethereum = (window as any).ethereum;
+    const setupListeners = useCallback(() => {
+        const ethereum = getEthereum();
         if (!ethereum) return;
 
         const handleAccountsChanged = (accounts: string[]) => {
@@ -51,30 +71,26 @@ export function useWallet() {
                     error: null,
                 });
             } else {
-                // Reconnect with new account
-                initProvider(accounts[0]);
+                window.location.reload();
             }
         };
 
-        const handleChainChanged = (_chainId: string) => {
-            // Chain changed, we'll reconnect in the effect
-            if (state.address) {
-                initProvider(state.address);
-            }
+        const handleChainChanged = () => {
+            window.location.reload();
         };
 
         ethereum.on('accountsChanged', handleAccountsChanged);
         ethereum.on('chainChanged', handleChainChanged);
 
         // Store listeners for cleanup
-        (ethereum as any)._credentialVaultListeners = {
+        ethereum._credentialVaultListeners = {
             accountsChanged: handleAccountsChanged,
             chainChanged: handleChainChanged,
         };
-    }, [state.address]);
+    }, []);
 
     const initProvider = useCallback(async (account?: string) => {
-        const ethereum = (window as any).ethereum;
+        const ethereum = getEthereum();
         if (!ethereum) {
             updateState({ error: 'MetaMask not found. Please install it.' });
             return;
@@ -97,15 +113,15 @@ export function useWallet() {
 
             if (shouldReconnect) {
                 // Clean up old listeners
-                const ethereum = (window as any).ethereum;
-                if (ethereum && (ethereum as any)._credentialVaultListeners) {
+                const ethereum = getEthereum();
+                if (ethereum && ethereum._credentialVaultListeners) {
                     ethereum.removeListener(
                         'accountsChanged',
-                        (ethereum as any)._credentialVaultListeners.accountsChanged
+                        ethereum._credentialVaultListeners.accountsChanged
                     );
                     ethereum.removeListener(
                         'chainChanged',
-                        (ethereum as any)._credentialVaultListeners.chainChanged
+                        ethereum._credentialVaultListeners.chainChanged
                     );
                 }
             }
@@ -117,9 +133,41 @@ export function useWallet() {
 
             if (signal.aborted) return;
 
+            const chainId = Number(network.chainId);
+            const validContractAddress =
+                /^0x[0-9a-fA-F]{40}$/.test(CONTRACT_ADDRESS);
+
+            if (!validContractAddress) {
+                updateState({
+                    provider,
+                    signer,
+                    contract: null,
+                    address,
+                    chainId,
+                    connected: true,
+                    loading: false,
+                    error: 'Contract address is not configured. Add NEXT_PUBLIC_CONTRACT_ADDRESS to .env.local.',
+                });
+                return;
+            }
+
+            if (chainId !== EXPECTED_CHAIN_ID) {
+                updateState({
+                    provider,
+                    signer,
+                    contract: null,
+                    address,
+                    chainId,
+                    connected: true,
+                    loading: false,
+                    error: `Wrong network. Switch MetaMask to chain ID ${EXPECTED_CHAIN_ID}.`,
+                });
+                return;
+            }
+
             const contract = new Contract(CONTRACT_ADDRESS, CREDENTIAL_VAULT_ABI, signer);
 
-            setupListeners(provider);
+            setupListeners();
 
             updateState({
                 provider,
@@ -131,11 +179,12 @@ export function useWallet() {
                 loading: false,
                 error: null,
             });
-        } catch (err: any) {
+        } catch (err: unknown) {
             if (signal.aborted) return;
+            const walletError = err as { message?: string };
             updateState({
                 loading: false,
-                error: err.message || 'Failed to connect wallet',
+                error: walletError.message || 'Failed to connect wallet',
             });
         }
     }, [setupListeners, updateState]);
@@ -146,17 +195,17 @@ export function useWallet() {
 
     const disconnect = useCallback(() => {
         // Clean up listeners
-        const ethereum = (window as any).ethereum;
-        if (ethereum && (ethereum as any)._credentialVaultListeners) {
+        const ethereum = getEthereum();
+        if (ethereum && ethereum._credentialVaultListeners) {
             ethereum.removeListener(
                 'accountsChanged',
-                (ethereum as any)._credentialVaultListeners.accountsChanged
+                ethereum._credentialVaultListeners.accountsChanged
             );
             ethereum.removeListener(
                 'chainChanged',
-                (ethereum as any)._credentialVaultListeners.chainChanged
+                ethereum._credentialVaultListeners.chainChanged
             );
-            delete (ethereum as any)._credentialVaultListeners;
+            delete ethereum._credentialVaultListeners;
         }
 
         if (abortControllerRef.current) {
@@ -176,7 +225,7 @@ export function useWallet() {
     }, [updateState]);
 
     const switchNetwork = useCallback(async () => {
-        const ethereum = (window as any).ethereum;
+        const ethereum = getEthereum();
         if (!ethereum) return;
 
         try {
@@ -184,8 +233,9 @@ export function useWallet() {
                 method: 'wallet_switchEthereumChain',
                 params: [{ chainId: `0x${EXPECTED_CHAIN_ID.toString(16)}` }],
             });
-        } catch (err: any) {
-            if (err.code === 4902) {
+        } catch (err: unknown) {
+            const walletError = err as { code?: number };
+            if (walletError.code === 4902) {
                 // Chain not added to MetaMask
                 updateState({
                     error: `Please add the ${process.env.NEXT_PUBLIC_NETWORK_NAME || 'Hardhat'} network to MetaMask.`,
@@ -202,27 +252,20 @@ export function useWallet() {
             if (abortControllerRef.current) {
                 abortControllerRef.current.abort();
             }
-            const ethereum = (window as any).ethereum;
-            if (ethereum && (ethereum as any)._credentialVaultListeners) {
+            const ethereum = getEthereum();
+            if (ethereum && ethereum._credentialVaultListeners) {
                 ethereum.removeListener(
                     'accountsChanged',
-                    (ethereum as any)._credentialVaultListeners.accountsChanged
+                    ethereum._credentialVaultListeners.accountsChanged
                 );
                 ethereum.removeListener(
                     'chainChanged',
-                    (ethereum as any)._credentialVaultListeners.chainChanged
+                    ethereum._credentialVaultListeners.chainChanged
                 );
-                delete (ethereum as any)._credentialVaultListeners;
+                delete ethereum._credentialVaultListeners;
             }
         };
     }, []);
-
-    // Reconnect on chain change
-    useEffect(() => {
-        if (state.connected && state.chainId !== EXPECTED_CHAIN_ID) {
-            switchNetwork();
-        }
-    }, [state.connected, state.chainId, switchNetwork]);
 
     // Update ref when state changes
     useEffect(() => {

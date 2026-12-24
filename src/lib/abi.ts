@@ -7,7 +7,8 @@ export const CREDENTIAL_VAULT_ABI = [
     {
         "inputs": [
             { "internalType": "string", "name": "_name", "type": "string" },
-            { "internalType": "string", "name": "_type", "type": "string" }
+            { "internalType": "string", "name": "_type", "type": "string" },
+            { "internalType": "bytes32", "name": "_fileHash", "type": "bytes32" }
         ],
         "name": "issueCredential",
         "outputs": [],
@@ -17,7 +18,7 @@ export const CREDENTIAL_VAULT_ABI = [
     {
         "inputs": [
             { "internalType": "uint256", "name": "_id", "type": "uint256" },
-            { "internalType": "bytes", "name": "_fileHash", "type": "bytes" }
+            { "internalType": "bytes32", "name": "_fileHash", "type": "bytes32" }
         ],
         "name": "verifyCredential",
         "outputs": [],
@@ -29,9 +30,11 @@ export const CREDENTIAL_VAULT_ABI = [
         "name": "credentials",
         "outputs": [
             { "internalType": "string", "name": "name", "type": "string" },
-            { "internalType": "string", "name": "type", "type": "string" },
+            { "internalType": "string", "name": "credentialType", "type": "string" },
             { "internalType": "address", "name": "issuer", "type": "address" },
-            { "internalType": "uint256", "name": "timestamp", "type": "uint256" }
+            { "internalType": "uint256", "name": "timestamp", "type": "uint256" },
+            { "internalType": "bytes32", "name": "fileHash", "type": "bytes32" },
+            { "internalType": "bool", "name": "exists", "type": "bool" }
         ],
         "stateMutability": "view",
         "type": "function"
@@ -52,7 +55,7 @@ export const CREDENTIAL_VAULT_ABI = [
         "inputs": [
             { "indexed": true, "internalType": "uint256", "name": "id", "type": "uint256" },
             { "indexed": false, "internalType": "string", "name": "name", "type": "string" },
-            { "indexed": false, "internalType": "string", "name": "type", "type": "string" },
+            { "indexed": false, "internalType": "string", "name": "credentialType", "type": "string" },
             { "indexed": false, "internalType": "address", "name": "issuer", "type": "address" }
         ],
         "name": "CredentialIssued",

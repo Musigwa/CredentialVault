@@ -16,8 +16,8 @@ describe("CredentialVault", function () {
   it("starts with no credentials", async function () {
     const { credentialVault } = await deployFixture();
 
-    expect(await credentialVault.credentialCount()).to.equal(0n);
-    expect(await credentialVault.nextCredentialId()).to.equal(1n);
+    expect(await credentialVault.credentialCount()).to.equal(BigInt(0));
+    expect(await credentialVault.nextCredentialId()).to.equal(BigInt(1));
   });
 
   it("issues a credential and stores its file hash", async function () {
@@ -28,15 +28,15 @@ describe("CredentialVault", function () {
       credentialVault.issueCredential("Musigwa's Certificate", "certificate", fileHash),
     )
       .to.emit(credentialVault, "CredentialIssued")
-      .withArgs(1n, "Musigwa's Certificate", "certificate", issuer.address);
+      .withArgs(BigInt(1), "Musigwa's Certificate", "certificate", issuer.address);
 
-    const credential = await credentialVault.credentials(1n);
+    const credential = await credentialVault.credentials(BigInt(1));
     expect(credential.name).to.equal("Musigwa's Certificate");
     expect(credential.credentialType).to.equal("certificate");
     expect(credential.issuer).to.equal(issuer.address);
     expect(credential.fileHash).to.equal(fileHash);
     expect(credential.exists).to.equal(true);
-    expect(await credentialVault.credentialCount()).to.equal(1n);
+    expect(await credentialVault.credentialCount()).to.equal(BigInt(1));
   });
 
   it("rejects issuance with an empty name", async function () {
@@ -53,11 +53,11 @@ describe("CredentialVault", function () {
     const fileHash = ethers.keccak256(ethers.toUtf8Bytes("certificate"));
 
     await credentialVault.issueCredential("Certificate", "certificate", fileHash);
-    await expect(credentialVault.connect(verifier).verifyCredential(1n, fileHash))
+    await expect(credentialVault.connect(verifier).verifyCredential(BigInt(1), fileHash))
       .to.emit(credentialVault, "CredentialVerified")
-      .withArgs(1n, verifier.address, true);
+      .withArgs(BigInt(1), verifier.address, true);
 
-    const verification = await credentialVault.verifications(1n);
+    const verification = await credentialVault.verifications(BigInt(1));
     expect(verification.verifier).to.equal(verifier.address);
     expect(verification.isValid).to.equal(true);
   });
@@ -66,7 +66,7 @@ describe("CredentialVault", function () {
     const { credentialVault } = await deployFixture();
 
     await expect(
-      credentialVault.verifyCredential(1n, ethers.ZeroHash),
+      credentialVault.verifyCredential(BigInt(1), ethers.ZeroHash),
     ).to.be.revertedWith("Credential does not exist");
   });
 
@@ -76,11 +76,11 @@ describe("CredentialVault", function () {
     const differentHash = ethers.keccak256(ethers.toUtf8Bytes("different"));
 
     await credentialVault.issueCredential("Certificate", "certificate", storedHash);
-    await expect(credentialVault.verifyCredential(1n, differentHash))
+    await expect(credentialVault.verifyCredential(BigInt(1), differentHash))
       .to.emit(credentialVault, "CredentialVerified")
-      .withArgs(1n, issuer.address, false);
+      .withArgs(BigInt(1), issuer.address, false);
 
-    const verification = await credentialVault.verifications(1n);
+    const verification = await credentialVault.verifications(BigInt(1));
     expect(verification.isValid).to.equal(false);
   });
 
@@ -93,6 +93,6 @@ describe("CredentialVault", function () {
       ethers.ZeroHash,
     );
 
-    expect(await credentialVault.credentialCountView()).to.equal(1n);
+    expect(await credentialVault.credentialCountView()).to.equal(BigInt(1));
   });
 });

@@ -14,6 +14,13 @@ CredentialVault is a one-page practice registry dApp built with Next.js, Ethers,
 - Pending, success, and error states
 - Paper-light and dark liquid-glass themes
 
+## Live Deployment
+
+- Live app: https://credential-vault-ashen.vercel.app
+- GitHub repository: https://github.com/Musigwa/CredentialVault
+- Sepolia contract: `0x315D2994677D83e670B63C48E19E4EEfcED23761`
+- Sepolia chain ID: `11155111`
+
 ## Technology
 
 - Next.js
@@ -98,6 +105,31 @@ Compile the contract:
 ```bash
 pnpm exec hardhat compile
 ```
+
+Run the contract test suite:
+
+```bash
+pnpm exec hardhat test
+```
+
+Run the same checks through package scripts:
+
+```bash
+pnpm test
+pnpm test:web
+pnpm test:contracts
+```
+
+Husky runs frontend lint/build checks and contract coverage tests before commits.
+Before pushes, Husky runs the Next.js production build.
+
+Run contract tests with coverage:
+
+```bash
+pnpm exec hardhat test --coverage
+```
+
+The current contract test suite has 7 passing tests and 100% line and statement coverage.
 
 ## License
 

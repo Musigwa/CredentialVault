@@ -145,14 +145,19 @@ export default function Home() {
   };
 
   const loadEvents = useCallback(async () => {
-    if (!contract) return;
+    if (
+      !contract ||
+      typeof contract.queryFilter !== "function" ||
+      typeof contract.filters !== "object"
+    ) return;
     try {
-      const provider = (contract.runner as unknown as {
+      const runner = contract.runner as unknown as {
         provider?: {
           getBlockNumber: () => Promise<number>;
           getBlock: (blockNumber: number) => Promise<{ timestamp: bigint | number } | null>;
         };
-      }).provider;
+      } | undefined;
+      const provider = runner?.provider;
       const latestBlock = provider
         ? await provider.getBlockNumber()
         : 0;

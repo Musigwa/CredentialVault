@@ -1,9 +1,6 @@
 import { network } from "hardhat";
 
-const { ethers } = await network.create({
-  network: "localhost",
-  chainType: "l1",
-});
+const { ethers } = await network.create();
 
 const CredentialVault = await ethers.getContractFactory("CredentialVault");
 const credentialVault = await CredentialVault.deploy();

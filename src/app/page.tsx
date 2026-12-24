@@ -148,7 +148,10 @@ export default function Home() {
     if (!contract) return;
     try {
       const provider = (contract.runner as unknown as {
-        provider?: { getBlockNumber: () => Promise<number> };
+        provider?: {
+          getBlockNumber: () => Promise<number>;
+          getBlock: (blockNumber: number) => Promise<{ timestamp: bigint | number } | null>;
+        };
       }).provider;
       const latestBlock = provider
         ? await provider.getBlockNumber()
@@ -183,15 +186,18 @@ export default function Home() {
         verifiedLogs.map(async (log) => {
           const eventLog = log as unknown as {
             args: { id: bigint; verifier: string; isValid: boolean };
+            blockNumber: number;
           };
-          const verification = await contract.verifications(eventLog.args.id);
+          const block = provider
+            ? await provider.getBlock(eventLog.blockNumber)
+            : null;
           return {
             id: eventLog.args.id.toString(),
             name: null,
             type: eventLog.args.isValid ? 'Valid' : 'Invalid',
             issuer: eventLog.args.verifier,
             kind: 'verified' as const,
-            timestamp: Number(verification.timestamp),
+            timestamp: block ? Number(block.timestamp) : 0,
           };
         })
       );

@@ -135,9 +135,19 @@ export default function Home() {
   const loadEvents = useCallback(async () => {
     if (!contract) return;
     try {
+      const provider = (contract.runner as unknown as {
+        provider?: { getBlockNumber: () => Promise<number> };
+      }).provider;
+      const latestBlock = provider
+        ? await provider.getBlockNumber()
+        : 0;
+      const fromBlock = latestBlock > 2000
+        ? latestBlock - 2000
+        : 0;
+
       const [issuedLogs, verifiedLogs] = await Promise.all([
-        contract.queryFilter(contract.filters.CredentialIssued()),
-        contract.queryFilter(contract.filters.CredentialVerified()),
+        contract.queryFilter(contract.filters.CredentialIssued(), fromBlock, latestBlock),
+        contract.queryFilter(contract.filters.CredentialVerified(), fromBlock, latestBlock),
       ]);
 
       const issued = await Promise.all(

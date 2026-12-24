@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CredentialVault
 
-## Getting Started
+CredentialVault is a one-page practice registry dApp built with Next.js, Ethers, Hardhat, Solidity, and MetaMask. It allows a wallet to issue credential records, verify credentials by ID and file hash, and view the latest issuance and verification events.
 
-First, run the development server:
+## Features
+
+- MetaMask wallet connection
+- Account and network display
+- Hardhat and Sepolia network support
+- Credential issuance
+- Optional file hashing with SHA-256
+- Credential verification by ID and file hash
+- Issuance and verification event history
+- Pending, success, and error states
+- Paper-light and dark liquid-glass themes
+
+## Technology
+
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Ethers.js
+- Hardhat
+- Solidity
+- MetaMask
+
+## Local setup
+
+Install dependencies:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start the local blockchain:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm exec hardhat node
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+In a second terminal, deploy the contract:
 
-## Learn More
+```bash
+pnpm exec hardhat run scripts/deploy.ts --network localhost
+```
 
-To learn more about Next.js, take a look at the following resources:
+Create `.env.local`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```env
+NEXT_PUBLIC_CONTRACT_ADDRESS=0xYOUR_DEPLOYED_CONTRACT_ADDRESS
+NEXT_PUBLIC_CHAIN_ID=31337
+NEXT_PUBLIC_NETWORK_NAME=Hardhat Local
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Start the web app:
 
-## Deploy on Vercel
+```bash
+pnpm dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Open `http://localhost:3000`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Sepolia setup
+
+Configure the Sepolia credentials in Hardhat's encrypted keystore:
+
+```bash
+pnpm exec hardhat keystore set SEPOLIA_RPC_URL
+pnpm exec hardhat keystore set SEPOLIA_PRIVATE_KEY
+```
+
+Deploy:
+
+```bash
+pnpm exec hardhat run scripts/deploy.ts --network sepolia
+```
+
+Set the deployed contract address and Sepolia chain ID in Vercel or `.env.local`:
+
+```env
+NEXT_PUBLIC_CONTRACT_ADDRESS=0xDEPLOYED_CONTRACT_ADDRESS
+NEXT_PUBLIC_CHAIN_ID=11155111
+NEXT_PUBLIC_NETWORK_NAME=Sepolia
+```
+
+## Testing
+
+Run frontend checks:
+
+```bash
+pnpm lint
+pnpm build
+```
+
+Compile the contract:
+
+```bash
+pnpm exec hardhat compile
+```
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).

@@ -90,8 +90,14 @@ export default function Home() {
       const transactionError = err as { code?: string; message?: string };
       if (transactionError.code === 'ACTION_REJECTED') {
         showToast('Transaction rejected', 'error');
+      } else if (transactionError.code === '4001') {
+        showToast('You rejected the transaction in MetaMask', 'error');
+      } else if (transactionError.message?.includes('insufficient funds')) {
+        showToast('Insufficient Sepolia ETH for the network fee', 'error');
+      } else if (transactionError.message?.includes('nonce')) {
+        showToast('Wallet nonce is out of sync. Refresh MetaMask and try again', 'error');
       } else {
-        showToast(transactionError.message || 'Transaction failed', 'error');
+        showToast('Transaction could not be completed. Please try again', 'error');
       }
     } finally {
       setIsSubmitting(false);
@@ -124,8 +130,14 @@ export default function Home() {
       const transactionError = err as { code?: string; message?: string };
       if (transactionError.code === 'ACTION_REJECTED') {
         showToast('Transaction rejected', 'error');
+      } else if (transactionError.code === '4001') {
+        showToast('You rejected the transaction in MetaMask', 'error');
+      } else if (transactionError.message?.includes('insufficient funds')) {
+        showToast('Insufficient Sepolia ETH for the network fee', 'error');
+      } else if (transactionError.message?.includes('Credential does not exist')) {
+        showToast('Credential ID not found', 'error');
       } else {
-        showToast(transactionError.message || 'Verification failed', 'error');
+        showToast('Verification could not be completed. Please try again', 'error');
       }
     } finally {
       setIsSubmitting(false);
